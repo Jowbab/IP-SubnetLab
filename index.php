@@ -23,7 +23,7 @@ declare(strict_types=1);
       <div>
         <p class="eyebrow">NETWORKING TOOLKIT</p>
         <h1>IP Address &amp; Subnetting Calculator</h1>
-        <p class="subtitle">Calculate IPv4 network details, understand subnetting, and keep a local history of your calculations.</p>
+        <p class="subtitle">Calculate IPv4 network details, understand subnetting, and learn subnetting.</p>
       </div>
       <div class="hero-icon matrix-icon" aria-hidden="true">
         <span class="matrix-column">01<br>10<br>11<br>00<br>10<br>01<br>11<br>00</span>
@@ -60,7 +60,7 @@ declare(strict_types=1);
           <button class="primary-btn" type="submit"><span>Calculate subnet</span><span aria-hidden="true">→</span></button>
           <div id="errorMessage" class="error-message" role="alert" aria-live="polite"></div>
         </form>
-        <div class="example-box"><strong>Tip:</strong> Class A addresses require /8 or longer, Class B /16 or longer, and Class C /24 or longer. /31 and /32 are supported where allowed.</div>
+        <div class="example-box"><strong>Tip:</strong> CIDR prefixes from /0 through /32 are supported. /31 and /32 are handled as special IPv4 cases.</div>
       </div>
 
       <div class="panel results-panel" id="resultsPanel">

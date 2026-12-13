@@ -56,26 +56,6 @@ if ($prefix < 0 || $prefix > 32) {
     respond(422, ['success' => false, 'message' => 'CIDR prefix must be between 0 and 32.']);
 }
 
-$firstOctet = (int)explode('.', $ip)[0];
-$addressClass = null;
-$minimumPrefix = null;
-if ($firstOctet >= 1 && $firstOctet <= 126) {
-    $addressClass = 'Class A';
-    $minimumPrefix = 8;
-} elseif ($firstOctet >= 128 && $firstOctet <= 191) {
-    $addressClass = 'Class B';
-    $minimumPrefix = 16;
-} elseif ($firstOctet >= 192 && $firstOctet <= 223) {
-    $addressClass = 'Class C';
-    $minimumPrefix = 24;
-}
-if ($minimumPrefix !== null && $prefix < $minimumPrefix) {
-    respond(422, [
-        'success' => false,
-        'message' => "Invalid CIDR prefix for $addressClass addresses. Use /$minimumPrefix or longer."
-    ]);
-}
-
 $ipInt = ipToUnsignedInt($ip);
 $maskInt = $prefix === 0 ? 0 : ((0xFFFFFFFF << (32 - $prefix)) & 0xFFFFFFFF);
 $wildcardInt = (~$maskInt) & 0xFFFFFFFF;

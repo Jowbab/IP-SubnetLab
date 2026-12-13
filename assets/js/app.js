@@ -15,29 +15,18 @@ function identifyIpv4Class(value) {
   }
 
   const firstOctet = Number(octets[0]);
-  if (firstOctet >= 1 && firstOctet <= 126) return { label: 'Class A (first octet 1–126)', name: 'Class A', minimumPrefix: 8 };
-  if (firstOctet >= 128 && firstOctet <= 191) return { label: 'Class B (first octet 128–191)', name: 'Class B', minimumPrefix: 16 };
-  if (firstOctet >= 192 && firstOctet <= 223) return { label: 'Class C (first octet 192–223)', name: 'Class C', minimumPrefix: 24 };
-  if (firstOctet === 0 || firstOctet === 127) return { label: 'Reserved/loopback range (not Class A, B, or C)', minimumPrefix: null };
-  if (firstOctet >= 224 && firstOctet <= 239) return { label: 'Class D (multicast)', minimumPrefix: null };
-  return { label: 'Class E (reserved/experimental)', minimumPrefix: null };
-}
-
-function classPrefixError(ip, cidr) {
-  const addressClass = identifyIpv4Class(ip);
-  if (!addressClass || addressClass.minimumPrefix === null || cidr >= addressClass.minimumPrefix) return '';
-  return `Invalid CIDR prefix for ${addressClass.name} addresses. Use /${addressClass.minimumPrefix} or longer.`;
+  if (firstOctet >= 1 && firstOctet <= 126) return { label: 'Class A (first octet 1–126)' };
+  if (firstOctet >= 128 && firstOctet <= 191) return { label: 'Class B (first octet 128–191)' };
+  if (firstOctet >= 192 && firstOctet <= 223) return { label: 'Class C (first octet 192–223)' };
+  if (firstOctet === 0 || firstOctet === 127) return { label: 'Reserved/loopback range (not Class A, B, or C)' };
+  if (firstOctet >= 224 && firstOctet <= 239) return { label: 'Class D (multicast)' };
+  return { label: 'Class E (reserved/experimental)' };
 }
 
 ipAddressInput.addEventListener('input', () => {
   const addressClass = identifyIpv4Class(ipAddressInput.value);
   ipClassInfo.textContent = addressClass ? addressClass.label : 'Enter a valid IPv4 address to identify its class.';
   ipClassInfo.classList.toggle('is-identified', addressClass !== null);
-  errorMessage.textContent = classPrefixError(ipAddressInput.value.trim(), Number(cidrSelect.value));
-});
-
-cidrSelect.addEventListener('change', () => {
-  errorMessage.textContent = classPrefixError(ipAddressInput.value.trim(), Number(cidrSelect.value));
 });
 
 function setText(id, value) {
@@ -116,11 +105,6 @@ form.addEventListener('submit', async event => {
   errorMessage.textContent = '';
   const ip = document.getElementById('ipAddress').value.trim();
   const cidr = Number(cidrSelect.value);
-  const validationError = classPrefixError(ip, cidr);
-  if (validationError) {
-    errorMessage.textContent = validationError;
-    return;
-  }
   const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
   button.querySelector('span:first-child').textContent = 'Calculating…';
