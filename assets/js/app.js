@@ -193,4 +193,92 @@ document.getElementById('clearHistory').addEventListener('click', async () => {
   }
 });
 
+const challengeForm = document.getElementById('challengeForm');
+const challengePrompt = document.getElementById('challengePrompt');
+const challengeDifficulty = document.getElementById('challengeDifficulty');
+const challengeFeedback = document.getElementById('challengeFeedback');
+const challengeScore = document.getElementById('challengeScore');
+const challengeStreak = document.getElementById('challengeStreak');
+const challengeNetwork = document.getElementById('challengeNetwork');
+const challengeBroadcast = document.getElementById('challengeBroadcast');
+const challengeHosts = document.getElementById('challengeHosts');
+const challengeMask = document.getElementById('challengeMask');
+let challengeAnswer = null;
+let challengeScoreValue = 0;
+let challengeStreakValue = 0;
+
+async function generateChallenge() {
+  challengeAnswer = null;
+  challengePrompt.textContent = 'Generating problem…';
+  challengeDifficulty.textContent = 'Random challenge';
+  challengeFeedback.textContent = '';
+  challengeFeedback.className = 'challenge-feedback';
+  challengeForm.querySelectorAll('input').forEach(input => {
+    input.value = '';
+  });
+
+  try {
+    const response = await fetch(`api/challenge.php?problem=${Date.now()}-${Math.random()}`, {
+      headers: { 'Accept': 'application/json' },
+      cache: 'no-store'
+    });
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new Error('Challenge service returned an invalid response. Make sure Apache/PHP is running.');
+    }
+    const data = await response.json();
+    if (!response.ok || !data.success) throw new Error(data.message || 'Could not generate a challenge.');
+    challengeAnswer = data;
+    challengePrompt.textContent = `${data.ip}/${data.cidr}`;
+    challengeDifficulty.textContent = `${data.difficulty} · /${data.cidr}`;
+  } catch (error) {
+    challengePrompt.textContent = 'Could not generate problem';
+    challengeFeedback.textContent = error.message;
+  }
+}
+
+function normalizedNumber(value) {
+  return value.trim().replace(/,/g, '');
+}
+
+challengeForm.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!challengeAnswer) {
+    challengeFeedback.textContent = 'Generate a problem before checking answers.';
+    challengeFeedback.className = 'challenge-feedback incorrect';
+    return;
+  }
+
+  const answers = {
+    'Network ID': challengeNetwork.value.trim(),
+    'Broadcast address': challengeBroadcast.value.trim(),
+    'Usable hosts': normalizedNumber(challengeHosts.value),
+    'Subnet mask': challengeMask.value.trim()
+  };
+  const expected = {
+    'Network ID': challengeAnswer.network,
+    'Broadcast address': challengeAnswer.broadcast,
+    'Usable hosts': normalizedNumber(challengeAnswer.usableHosts),
+    'Subnet mask': challengeAnswer.subnetMask
+  };
+  const missed = Object.keys(expected).filter(label => answers[label] !== expected[label]);
+
+  if (missed.length === 0) {
+    challengeScoreValue += 1;
+    challengeStreakValue += 1;
+    challengeFeedback.textContent = 'Correct! You solved every part of this subnet.';
+    challengeFeedback.className = 'challenge-feedback correct';
+  } else {
+    challengeStreakValue = 0;
+    const corrections = missed.map(label => `${label}: ${expected[label]}`).join(' · ');
+    challengeFeedback.textContent = `Not quite. ${corrections}`;
+    challengeFeedback.className = 'challenge-feedback incorrect';
+  }
+  challengeScore.textContent = String(challengeScoreValue);
+  challengeStreak.textContent = String(challengeStreakValue);
+});
+
+document.getElementById('challengeNext').addEventListener('click', generateChallenge);
+
 loadHistory();
+generateChallenge();

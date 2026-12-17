@@ -14,14 +14,16 @@ declare(strict_types=1);
 <body>
   <header class="topbar">
     <a class="brand" href="index.php"><img class="brand-mark" src="assets/images/subnetlab-icon.jpg" alt="" aria-hidden="true"><span>Subnet<span class="brand-light">Lab</span></span></a>
-    <span class="top-note">IPv4 NETWORK TOOL</span>
+    <span class="top-note">MADE BY DAWG</span>
   </header>
 
   <main class="container review-page">
     <section class="review-hero">
-      <p class="eyebrow">LEARN FROM YOUR CALCULATION</p>
-      <h1>Subnet calculation review</h1>
-      <p class="subtitle">Follow the steps to see how this IPv4 address, subnet mask, and CIDR prefix produce the network results.</p>
+      <div class="review-hero-text">
+        <p class="eyebrow">LEARN FROM YOUR CALCULATION</p>
+        <h1>Subnet calculation review</h1>
+        <p class="subtitle">Follow the steps to see how this IPv4 address, subnet mask, and CIDR prefix produce the network results.</p>
+      </div>
       <a class="review-back-link" href="index.php">← Back to calculator and history</a>
     </section>
 
@@ -97,7 +99,7 @@ declare(strict_types=1);
       </section>
     </div>
 
-    <footer><span>SubnetLab</span><span>For learning and network planning · IPv4 only</span></footer>
+    <footer><span>SubnetLab © 2026. All Rights Reserved.</span><span>Made By DAWG</span></footer>
   </main>
   <script src="assets/js/review.js"></script>
 </body>
