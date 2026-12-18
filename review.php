@@ -9,12 +9,16 @@ declare(strict_types=1);
   <meta name="description" content="Review an IPv4 subnet calculation with a detailed step-by-step explanation.">
   <title>Subnet Calculation Review</title>
   <link rel="icon" type="image/jpeg" href="assets/images/subnetlab-icon.jpg">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261217">
 </head>
 <body>
   <header class="topbar">
     <a class="brand" href="index.php"><img class="brand-mark" src="assets/images/subnetlab-icon.jpg" alt="" aria-hidden="true"><span>Subnet<span class="brand-light">Lab</span></span></a>
-    <span class="top-note">MADE BY DAWG</span>
+    <nav class="topbar-nav" aria-label="Primary navigation">
+      <a href="index.php">Calculator</a>
+      <a href="challenge.php">Challenge</a>
+      <a href="history.php">History</a>
+    </nav>
   </header>
 
   <main class="container review-page">
@@ -101,6 +105,6 @@ declare(strict_types=1);
 
     <footer><span>SubnetLab © 2026. All Rights Reserved.</span><span>Made By DAWG</span></footer>
   </main>
-  <script src="assets/js/review.js"></script>
+  <script src="assets/js/review.js?v=20261217"></script>
 </body>
 </html>

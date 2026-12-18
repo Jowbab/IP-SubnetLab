@@ -25,27 +25,28 @@ function renderReview(data, createdAt) {
     .map((octet, index) => (octet & maskOctets[index]).toString(2).padStart(8, '0'))
     .join('.');
 
-  setReviewText('reviewTitle', `${data.ip}/${data.cidr}`);
-  setReviewText('reviewSavedAt', createdAt ? `Saved on ${createdAt}` : 'Calculation details');
-  setReviewText('reviewPrefix', `/${data.cidr}`);
-  setReviewText('reviewNetwork', data.network);
-  setReviewText('reviewNetworkCidr', data.networkCidr);
-  setReviewText('reviewIp', data.ip);
-  setReviewText('reviewClass', describeAddressClass(data.ip));
-  setReviewText('reviewSubnetMask', data.subnetMask);
-  setReviewText('reviewBlockSize', data.blockSize);
-  setReviewText('reviewLastAddress', data.broadcast);
-  setReviewText('reviewTotalAddresses', data.totalAddresses);
-  setReviewText('reviewUsableHosts', data.usableHosts);
-  setReviewText('reviewHostRange', data.hostRange);
-
-  setReviewText('reviewClassExplanation', `${data.ip} begins with ${ipOctets[0]}. Its historical address class is ${describeAddressClass(data.ip)}. Class labels describe old address ranges; the /${data.cidr} prefix is what defines this subnet's actual size.`);
-  setReviewText('reviewPrefixExplanation', `The /${data.cidr} prefix assigns ${data.cidr} of the 32 IPv4 bits to the network. The remaining ${hostBitLabel} provide 2^${hostBits} = ${data.totalAddresses} total address${data.totalAddresses === '1' ? '' : 'es'} in the block.`);
-  setReviewText('reviewMaskExplanation', `The /${data.cidr} mask encodes ${data.cidr} network bits and ${hostBits} host bits: its binary form has ${data.cidr} ones followed by ${hostBits} zeros. In dotted-decimal form that is ${data.subnetMask}; a 1 keeps the corresponding IP bit as part of the network, while a 0 leaves it as a host bit.`);
-  setReviewText('reviewNetworkExplanation', `The network address is found by a bitwise AND: each IP bit is ANDed with the matching mask bit. This clears all host bits and produces ${data.network}.`);
-  setReviewText('reviewBinaryIp', data.binaryIp);
-  setReviewText('reviewBinaryMask', data.binaryMask);
-  setReviewText('reviewBinaryNetwork', networkBinary);
+  Object.entries({
+    reviewTitle: `${data.ip}/${data.cidr}`,
+    reviewSavedAt: createdAt ? `Saved on ${createdAt}` : 'Calculation details',
+    reviewPrefix: `/${data.cidr}`,
+    reviewNetwork: data.network,
+    reviewNetworkCidr: data.networkCidr,
+    reviewIp: data.ip,
+    reviewClass: describeAddressClass(data.ip),
+    reviewSubnetMask: data.subnetMask,
+    reviewBlockSize: data.blockSize,
+    reviewLastAddress: data.broadcast,
+    reviewTotalAddresses: data.totalAddresses,
+    reviewUsableHosts: data.usableHosts,
+    reviewHostRange: data.hostRange,
+    reviewClassExplanation: `${data.ip} begins with ${ipOctets[0]}. Its historical address class is ${describeAddressClass(data.ip)}. Class labels describe old address ranges; the /${data.cidr} prefix is what defines this subnet's actual size.`,
+    reviewPrefixExplanation: `The /${data.cidr} prefix assigns ${data.cidr} of the 32 IPv4 bits to the network. The remaining ${hostBitLabel} provide 2^${hostBits} = ${data.totalAddresses} total address${data.totalAddresses === '1' ? '' : 'es'} in the block.`,
+    reviewMaskExplanation: `The /${data.cidr} mask encodes ${data.cidr} network bits and ${hostBits} host bits: its binary form has ${data.cidr} ones followed by ${hostBits} zeros. In dotted-decimal form that is ${data.subnetMask}; a 1 keeps the corresponding IP bit as part of the network, while a 0 leaves it as a host bit.`,
+    reviewNetworkExplanation: `The network address is found by a bitwise AND: each IP bit is ANDed with the matching mask bit. This clears all host bits and produces ${data.network}.`,
+    reviewBinaryIp: data.binaryIp,
+    reviewBinaryMask: data.binaryMask,
+    reviewBinaryNetwork: networkBinary
+  }).forEach(([id, value]) => setReviewText(id, value));
 
   const partialOctetIndex = maskOctets.findIndex(octet => octet > 0 && octet < 255);
   if (partialOctetIndex === -1) {
@@ -93,7 +94,7 @@ async function loadReview() {
     throw new Error('This review link is missing a valid IPv4 address or CIDR prefix. Return to history and open a saved calculation.');
   }
 
-  const response = await fetch('api/calculate.php', {
+  const response = await fetch('backend/calculate.php', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ ip, cidr: Number(cidrValue) })

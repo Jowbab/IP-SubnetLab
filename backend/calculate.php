@@ -108,6 +108,7 @@ if ($prefix === 32) {
 
 $networkInt = $ipInt & $maskInt;
 $broadcastInt = $networkInt | $wildcardInt;
+$network = numberToIp($networkInt);
 
 $total = 2 ** (32 - $prefix);
 
@@ -132,8 +133,8 @@ $result = [
     'success' => true,
     'ip' => $ip,
     'cidr' => $prefix,
-    'network' => numberToIp($networkInt),
-    'networkCidr' => numberToIp($networkInt) . '/' . $prefix,
+    'network' => $network,
+    'networkCidr' => $network . '/' . $prefix,
     'subnetMask' => numberToIp($maskInt),
     'blockSize' => number_format($blockSize, 0, '.', ','),
     'broadcast' => numberToIp($broadcastInt),

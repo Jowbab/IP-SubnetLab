@@ -5,7 +5,6 @@ const ipAddressInput = document.getElementById('ipAddress');
 const ipClassInfo = document.getElementById('ipClassInfo');
 const resultsContent = document.getElementById('resultsContent');
 const emptyState = document.getElementById('emptyState');
-const reviewLatest = document.getElementById('reviewLatest');
 let latestResult = null;
 
 function identifyIpv4Class(value) {
@@ -35,20 +34,22 @@ function setText(id, value) {
 
 function renderResult(data) {
   latestResult = data;
-  emptyState.hidden = true;
-  resultsContent.hidden = false;
-  setText('resultPrefix', `/${data.cidr}`);
-  setText('resultIp', data.ip);
-  setText('networkAddress', data.network);
-  setText('networkCidr', data.networkCidr);
-  setText('subnetMask', data.subnetMask);
-  setText('blockSize', data.blockSize);
-  setText('broadcastAddress', data.broadcast);
-  setText('totalAddresses', data.totalAddresses);
-  setText('usableHosts', data.usableHosts);
-  setText('hostRange', data.hostRange);
-  setText('binaryIp', data.binaryIp);
-  setText('binaryMask', data.binaryMask);
+  if (emptyState) emptyState.hidden = true;
+  if (resultsContent) resultsContent.hidden = false;
+  Object.entries({
+    resultPrefix: `/${data.cidr}`,
+    resultIp: data.ip,
+    networkAddress: data.network,
+    networkCidr: data.networkCidr,
+    subnetMask: data.subnetMask,
+    blockSize: data.blockSize,
+    broadcastAddress: data.broadcast,
+    totalAddresses: data.totalAddresses,
+    usableHosts: data.usableHosts,
+    hostRange: data.hostRange,
+    binaryIp: data.binaryIp,
+    binaryMask: data.binaryMask
+  }).forEach(([id, value]) => setText(id, value));
   if (data.note) {
     const note = document.getElementById('specialNote') || document.createElement('p');
     note.id = 'specialNote';
@@ -60,56 +61,16 @@ function renderResult(data) {
   }
 }
 
-function reviewUrl(item) {
-  return `review.php?ip=${encodeURIComponent(item.ip)}&cidr=${encodeURIComponent(item.cidr)}&createdAt=${encodeURIComponent(item.createdAt)}`;
-}
-
-async function loadHistory() {
-  const body = document.getElementById('historyBody');
-  reviewLatest.hidden = true;
-  try {
-    const response = await fetch('api/history.php');
-    const data = await response.json();
-    if (!response.ok || !data.success) throw new Error(data.message || 'Unable to load history.');
-    if (!data.history.length) {
-      body.innerHTML = '<tr><td colspan="4" class="table-empty">No calculations saved yet.</td></tr>';
-      return;
-    }
-    reviewLatest.href = reviewUrl(data.history[0]);
-    reviewLatest.hidden = false;
-    body.replaceChildren();
-    data.history.forEach(item => {
-      const row = document.createElement('tr');
-      const addressCell = document.createElement('td');
-      const reviewLink = document.createElement('a');
-      reviewLink.className = 'review-link';
-      reviewLink.href = reviewUrl(item);
-      reviewLink.textContent = `${item.ip}/${item.cidr}`;
-      reviewLink.setAttribute('aria-label', `Review calculation for ${item.ip}/${item.cidr}`);
-      addressCell.appendChild(reviewLink);
-      row.appendChild(addressCell);
-      [ item.network, item.subnetMask, item.createdAt ].forEach(value => {
-        const cell = document.createElement('td');
-        cell.textContent = value;
-        row.appendChild(cell);
-      });
-      body.appendChild(row);
-    });
-  } catch (error) {
-    body.innerHTML = '<tr><td colspan="4" class="table-empty">Could not load history. Make sure PHP is running.</td></tr>';
-  }
-}
-
 form.addEventListener('submit', async event => {
   event.preventDefault();
   errorMessage.textContent = '';
-  const ip = document.getElementById('ipAddress').value.trim();
+  const ip = ipAddressInput.value.trim();
   const cidr = Number(cidrSelect.value);
   const button = form.querySelector('button[type="submit"]');
   button.disabled = true;
   button.querySelector('span:first-child').textContent = 'Calculating…';
   try {
-    const response = await fetch('api/calculate.php', {
+    const response = await fetch('backend/calculate.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ip, cidr })
@@ -118,14 +79,13 @@ form.addEventListener('submit', async event => {
     if (!response.ok || !data.success) throw new Error(data.message || 'Calculation failed.');
     renderResult(data);
 
-    const saveResponse = await fetch('api/history.php', {
+    const saveResponse = await fetch('backend/history.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data)
     });
     const saved = await saveResponse.json();
     if (!saveResponse.ok || !saved.success) throw new Error(saved.message || 'Calculated, but history could not be saved.');
-    await loadHistory();
   } catch (error) {
     errorMessage.textContent = error.message;
   } finally {
@@ -136,25 +96,70 @@ form.addEventListener('submit', async event => {
 
 document.getElementById('copyResults').addEventListener('click', async () => {
   if (!latestResult) return;
-  const text = formatResult(latestResult);
+  const text = formatCsvResult(latestResult);
   try {
+    await saveCsvCopy(latestResult);
     await navigator.clipboard.writeText(text);
     showTemporaryButtonText('copyResults', 'Copied!');
   } catch {
-    errorMessage.textContent = 'Clipboard access was blocked by the browser.';
+    errorMessage.textContent = 'Could not save or copy the CSV results.';
   }
 });
 
-document.getElementById('downloadResults').addEventListener('click', () => {
+document.getElementById('downloadResults').addEventListener('click', async () => {
   if (!latestResult) return;
-  const blob = new Blob([formatResult(latestResult)], { type: 'text/plain;charset=utf-8' });
+  try {
+    await saveCsvCopy(latestResult);
+  } catch {
+    errorMessage.textContent = 'The CSV was downloaded, but could not be saved in the data folder.';
+  }
+
+  const blob = new Blob(['\ufeff' + formatCsvResult(latestResult)], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = `subnet-${latestResult.ip}-${latestResult.cidr}.txt`;
+  link.download = `subnet-${latestResult.ip}-${latestResult.cidr}.csv`;
   link.click();
   URL.revokeObjectURL(url);
 });
+
+async function saveCsvCopy(data) {
+  const response = await fetch('backend/export_csv.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  const saved = await response.json();
+  if (!response.ok || !saved.success) {
+    throw new Error(saved.message || 'Could not save the CSV copy.');
+  }
+  return saved;
+}
+
+function formatCsvResult(data) {
+  const rows = [
+    ['Field', 'Value'],
+    ['IP address', data.ip],
+    ['CIDR prefix', `/${data.cidr}`],
+    ['Network address', data.network],
+    ['Network CIDR', data.networkCidr],
+    ['Subnet mask', data.subnetMask],
+    ['Block size', data.blockSize],
+    ['Broadcast address', data.broadcast],
+    ['Total addresses', data.totalAddresses],
+    ['Usable hosts', data.usableHosts],
+    ['Host range', data.hostRange],
+    ['Binary IP', data.binaryIp],
+    ['Binary mask', data.binaryMask]
+  ];
+
+  if (data.note) rows.push(['Note', data.note]);
+
+  return rows.map(row => row.map(value => {
+    const text = String(value ?? '');
+    return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  }).join(',')).join('\r\n');
+}
 
 function formatResult(data) {
   return [
@@ -181,104 +186,3 @@ function showTemporaryButtonText(id, text) {
   setTimeout(() => button.textContent = original, 1400);
 }
 
-document.getElementById('clearHistory').addEventListener('click', async () => {
-  if (!confirm('Clear all saved calculation history?')) return;
-  try {
-    const response = await fetch('api/history.php', { method: 'DELETE' });
-    const data = await response.json();
-    if (!response.ok || !data.success) throw new Error(data.message || 'Could not clear history.');
-    await loadHistory();
-  } catch (error) {
-    errorMessage.textContent = error.message;
-  }
-});
-
-const challengeForm = document.getElementById('challengeForm');
-const challengePrompt = document.getElementById('challengePrompt');
-const challengeDifficulty = document.getElementById('challengeDifficulty');
-const challengeFeedback = document.getElementById('challengeFeedback');
-const challengeScore = document.getElementById('challengeScore');
-const challengeStreak = document.getElementById('challengeStreak');
-const challengeNetwork = document.getElementById('challengeNetwork');
-const challengeBroadcast = document.getElementById('challengeBroadcast');
-const challengeHosts = document.getElementById('challengeHosts');
-const challengeMask = document.getElementById('challengeMask');
-let challengeAnswer = null;
-let challengeScoreValue = 0;
-let challengeStreakValue = 0;
-
-async function generateChallenge() {
-  challengeAnswer = null;
-  challengePrompt.textContent = 'Generating problem…';
-  challengeDifficulty.textContent = 'Random challenge';
-  challengeFeedback.textContent = '';
-  challengeFeedback.className = 'challenge-feedback';
-  challengeForm.querySelectorAll('input').forEach(input => {
-    input.value = '';
-  });
-
-  try {
-    const response = await fetch(`api/challenge.php?problem=${Date.now()}-${Math.random()}`, {
-      headers: { 'Accept': 'application/json' },
-      cache: 'no-store'
-    });
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
-      throw new Error('Challenge service returned an invalid response. Make sure Apache/PHP is running.');
-    }
-    const data = await response.json();
-    if (!response.ok || !data.success) throw new Error(data.message || 'Could not generate a challenge.');
-    challengeAnswer = data;
-    challengePrompt.textContent = `${data.ip}/${data.cidr}`;
-    challengeDifficulty.textContent = `${data.difficulty} · /${data.cidr}`;
-  } catch (error) {
-    challengePrompt.textContent = 'Could not generate problem';
-    challengeFeedback.textContent = error.message;
-  }
-}
-
-function normalizedNumber(value) {
-  return value.trim().replace(/,/g, '');
-}
-
-challengeForm.addEventListener('submit', event => {
-  event.preventDefault();
-  if (!challengeAnswer) {
-    challengeFeedback.textContent = 'Generate a problem before checking answers.';
-    challengeFeedback.className = 'challenge-feedback incorrect';
-    return;
-  }
-
-  const answers = {
-    'Network ID': challengeNetwork.value.trim(),
-    'Broadcast address': challengeBroadcast.value.trim(),
-    'Usable hosts': normalizedNumber(challengeHosts.value),
-    'Subnet mask': challengeMask.value.trim()
-  };
-  const expected = {
-    'Network ID': challengeAnswer.network,
-    'Broadcast address': challengeAnswer.broadcast,
-    'Usable hosts': normalizedNumber(challengeAnswer.usableHosts),
-    'Subnet mask': challengeAnswer.subnetMask
-  };
-  const missed = Object.keys(expected).filter(label => answers[label] !== expected[label]);
-
-  if (missed.length === 0) {
-    challengeScoreValue += 1;
-    challengeStreakValue += 1;
-    challengeFeedback.textContent = 'Correct! You solved every part of this subnet.';
-    challengeFeedback.className = 'challenge-feedback correct';
-  } else {
-    challengeStreakValue = 0;
-    const corrections = missed.map(label => `${label}: ${expected[label]}`).join(' · ');
-    challengeFeedback.textContent = `Not quite. ${corrections}`;
-    challengeFeedback.className = 'challenge-feedback incorrect';
-  }
-  challengeScore.textContent = String(challengeScoreValue);
-  challengeStreak.textContent = String(challengeStreakValue);
-});
-
-document.getElementById('challengeNext').addEventListener('click', generateChallenge);
-
-loadHistory();
-generateChallenge();

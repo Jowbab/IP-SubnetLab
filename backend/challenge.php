@@ -38,14 +38,7 @@ $wildcardInt = (~$maskInt) & 0xFFFFFFFF;
 $networkInt = $ipInt & $maskInt;
 $broadcastInt = $networkInt | $wildcardInt;
 $totalAddresses = 2 ** (32 - $prefix);
-
-if ($prefix <= 30) {
-    $usableHosts = $totalAddresses - 2;
-} elseif ($prefix === 31) {
-    $usableHosts = 2;
-} else {
-    $usableHosts = 1;
-}
+$usableHosts = $totalAddresses - 2;
 
 $difficulty = $prefix < 17 ? 'Easy' : ($prefix < 25 ? 'Intermediate' : 'Advanced');
 

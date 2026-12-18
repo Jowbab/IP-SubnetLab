@@ -1,0 +1,13 @@
+﻿Field,Value
+"IP address",192.168.1.10
+"CIDR prefix",/24
+"Network address",192.168.1.0
+"Network CIDR",192.168.1.0/24
+"Subnet mask",255.255.255.0
+"Block size",256
+"Broadcast address",192.168.1.255
+"Total addresses",256
+"Usable hosts",254
+"Host range","192.168.1.1 - 192.168.1.254"
+"Binary IP",11000000.10101000.00000001.00001010
+"Binary mask",11111111.11111111.11111111.00000000
